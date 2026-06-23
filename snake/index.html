@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Snake</title>
+<title>Jesse Snake</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -25,11 +25,12 @@
     font-weight: 600;
     letter-spacing: 0.05em;
   }
-  #hud span { color: #4ade80; }
+  #hud span { color: #f6d365; }
   canvas {
     border: 2px solid #222;
     border-radius: 4px;
     background: #111;
+    image-rendering: auto;
   }
   #overlay {
     position: absolute;
@@ -51,24 +52,36 @@
 </style>
 </head>
 <body>
-<div id="hud">Score: <span id="score">0</span> &nbsp; Best: <span id="best">0</span></div>
+<div id="hud">Cards: <span id="score">0</span> &nbsp; Best: <span id="best">0</span></div>
 <div style="position:relative;display:flex;align-items:center;justify-content:center;">
   <canvas id="c"></canvas>
   <div id="overlay">Press any arrow key to start<br><small>or WASD</small></div>
 </div>
 
 <script>
-const COLS = 20, ROWS = 20, CELL = 24, GAP = 1;
+const dpr = window.devicePixelRatio || 1;
+const COLS = 20, ROWS = 20, CELL = 48, GAP = 1;
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
-canvas.width = COLS * CELL;
-canvas.height = ROWS * CELL;
+canvas.width = COLS * CELL * dpr;
+canvas.height = ROWS * CELL * dpr;
+canvas.style.width = COLS * CELL + 'px';
+canvas.style.height = ROWS * CELL + 'px';
+ctx.scale(dpr, dpr);
 
 const overlay = document.getElementById('overlay');
 const scoreEl = document.getElementById('score');
 const bestEl = document.getElementById('best');
 
 let snake, dir, nextDir, food, score, best = 0, running = false, dead = false, interval;
+
+const jesImg = new Image();
+jesImg.src = 'jes.png';
+const sbImg = new Image();
+sbImg.src = 'spongebob-card.png';
+
+let imagesLoaded = 0;
+jesImg.onload = sbImg.onload = () => { if (++imagesLoaded === 2) draw(); };
 
 function init() {
   snake = [{x:10,y:10},{x:9,y:10},{x:8,y:10}];
@@ -141,20 +154,41 @@ function draw() {
     for (let y = 0; y < ROWS; y++)
       ctx.fillRect(x*CELL+GAP, y*CELL+GAP, CELL-GAP*2, CELL-GAP*2);
 
-  // snake
+  // snake — Jesse faces
   snake.forEach((s, i) => {
-    const t = i / snake.length;
-    ctx.fillStyle = `hsl(145, 80%, ${55 - t*20}%)`;
+    const cx = s.x * CELL + CELL / 2;
+    const cy = s.y * CELL + CELL / 2;
+    const r = CELL / 2 - GAP;
+    ctx.save();
     ctx.beginPath();
-    ctx.roundRect(s.x*CELL+GAP, s.y*CELL+GAP, CELL-GAP*2, CELL-GAP*2, 4);
-    ctx.fill();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+    if (jesImg.complete) {
+      ctx.drawImage(jesImg, cx - r, cy - r, r * 2, r * 2);
+    } else {
+      ctx.fillStyle = '#f6d365';
+      ctx.fill();
+    }
+    ctx.restore();
+    if (i === 0) {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   });
 
-  // food
-  ctx.fillStyle = '#f43f5e';
-  ctx.beginPath();
-  ctx.arc(food.x*CELL+CELL/2, food.y*CELL+CELL/2, CELL/2-3, 0, Math.PI*2);
-  ctx.fill();
+  // food — Spongebob card
+  const fx = food.x * CELL + 1;
+  const fy = food.y * CELL + 1;
+  const fs = CELL - 2;
+  if (sbImg.complete) {
+    ctx.drawImage(sbImg, fx, fy, fs, fs);
+  } else {
+    ctx.fillStyle = '#f6d365';
+    ctx.fillRect(fx, fy, fs, fs);
+  }
 }
 
 const KEY_MAP = {
